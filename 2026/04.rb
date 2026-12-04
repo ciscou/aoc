@@ -1,8 +1,6 @@
 INPUT = File.readlines(__FILE__.sub('.rb', '.txt'), chomp: true)
 
-part1 = 0
-
-INPUT.each do |barcode|
+def kk(barcode)
   (1..barcode.length).each do |l|
     instructions = barcode[0, l]
 
@@ -15,11 +13,12 @@ INPUT.each do |barcode|
       end
     end
 
-    if matches
-      part1 += l
-      break
-    end
+    return l if matches
   end
 end
 
+part1 = INPUT.sum { kk(it) }
 puts part1
+
+part2 = kk(INPUT.join)
+puts part2
