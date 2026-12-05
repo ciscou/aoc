@@ -27,6 +27,34 @@ def dfs(n = 0, depth = 0, &block)
   end
 end
 
+def bfs(n = 0, &block)
+  q = [n]
+  seen = Set.new
+
+  until q.empty?
+    n = q.shift
+
+    next unless n < 10_000
+    next unless seen.add?(n)
+    block.call(n)
+
+    BUTTONS.each do |button|
+      case button
+      in [:oct] then q << n.to_s(8).to_i
+      in [:div, a] then q << n / a
+      in [:mul, a] then q << n * a
+      in [:num, a] then q << n * 10 + a
+      in [:replace, a, b] then q << n.to_s.tr(a.to_s, b.to_s).to_i
+      else raise "Invalid button #{button.inspect}"
+      end
+    end
+  end
+end
+
 reachable = Set.new
 dfs { reachable.add(it) }
+puts reachable.sum
+
+reachable = Set.new
+bfs { reachable.add(it) }
 puts reachable.sum
