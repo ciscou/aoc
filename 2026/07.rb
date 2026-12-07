@@ -1,37 +1,58 @@
+# ruby 07.rb > 07.mod ; glpsol --math 07.mod
+
 INPUT = File.readlines(__FILE__.sub('.rb', '.txt'), chomp: true)
 
-POSITIONS = INPUT.each_with_object({}) do |line, h|
+POSITIONS = INPUT.map do |line|
   case line
   when /\A(\w+) is at (\d+),(\d+)\z/
-    h[$1] = [:at, $1, $2.to_i, $3.to_i]
+    [:at, $1, $2.to_i, $3.to_i]
   when /\A(\w+) is between (\w+) and (\w+)\z/
-    h[$1] = [:between, $1, $2, $3]
+    [:between, $1, $2, $3]
   when /\A(\w+) is ([+-]\d+),([+-]\d+) from (\w+)\z/
-    h[$1] = [:relative, $1, $2.to_i, $3.to_i, $4]
+    [:relative, $1, $2.to_i, $3.to_i, $4]
   else
     raise "cannot parse #{line.inspect}"
   end
 end
 
-def calculate_position(thing)
-  position = POSITIONS[thing]
+thingies = Set.new
 
+POSITIONS.each do |position|
   case position.first
   when :at
-    [position[2], position[3]]
+    thingies.add(position[1])
   when :between
-    position1 = calculate_position(position[2])
-    position2 = calculate_position(position[3])
-
-    [(position1[0] + position2[0]) / 2, (position1[1] + position2[1]) / 2]
+    thingies.add(position[1])
+    thingies.add(position[2])
+    thingies.add(position[3])
   when :relative
-    position1 = calculate_position(position[4])
-
-    [position1[0] + position[2], position1[1] + position[3]]
+    thingies.add(position[1])
+    thingies.add(position[4])
   else
     raise "invalid position #{position.inspect}"
   end
 end
 
-part1 = calculate_position("SHOVEL")
-puts part1.join(",")
+puts %(set L := {#{ thingies.map { "'#{it}'" }.join(", ") }};)
+puts %(var x{L};)
+puts %(var y{L};)
+
+POSITIONS.each_with_index do |position, i|
+  case position.first
+  when :at
+    puts %(s.t. #{position[1].downcase}_x_#{i}: x['#{position[1]}'] = #{position[2]};)
+    puts %(s.t. #{position[1].downcase}_y_#{i}: y['#{position[1]}'] = #{position[3]};)
+  when :between
+    puts %(s.t. #{position[1].downcase}_x_#{i}: 2*x['#{position[1]}'] = x['#{position[2]}'] + x['#{position[3]}'];)
+    puts %(s.t. #{position[1].downcase}_y_#{i}: 2*y['#{position[1]}'] = y['#{position[2]}'] + y['#{position[3]}'];)
+  when :relative
+    puts %(s.t. #{position[1].downcase}_x_#{i}: x['#{position[1]}'] = #{position[2]} + x['#{position[4]}'];)
+    puts %(s.t. #{position[1].downcase}_y_#{i}: y['#{position[1]}'] = #{position[3]} + y['#{position[4]}'];)
+  else
+    raise "invalid position #{position.inspect}"
+  end
+end
+
+puts %(solve;)
+puts %(display x['SHOVEL'], y['SHOVEL'], x['X'], y['X'];)
+puts %(end;)
