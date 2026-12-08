@@ -1,0 +1,3 @@
+Seed: qsjdpkmv
+Password start: 1457
+Password length: 16
