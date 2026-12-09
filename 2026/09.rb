@@ -235,7 +235,6 @@ def bt(grid, connexions, row, col)
       raise "uh oh... #{c.inspect}"
     end
 
-    # TODO: discard impossible candidates
     grid_copy = grid.map { |row| row.map { |cell| cell.dup } }
     connexions_copy = connexions.map { |row| row.map { |cell| cell.dup } }
     grid_copy[row][col] = c
