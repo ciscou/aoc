@@ -11,38 +11,49 @@ INSTRUCTIONS = INPUT.map do |line|
   end
 end
 
-def bt(i, goal, seen)
-  seen[i+1] ||= Set.new
-  return unless seen[i+1].add?(goal)
+def merge_ranges(ranges)
+  ranges = ranges.reject { |r| r.begin > r.end }.sort_by(&:begin)
 
-  return if i < 0
-
-  op, n, cmp, m = INSTRUCTIONS[i]
-
-  prev = case op
-  when :acc_plus_n
-    goal - n
-  when :n_minus_acc
-    n - goal
-  else
-    raise "invalid op #{op.inspect}"
-  end
-
-  case cmp
-  when nil
-    bt(i - 1, prev, seen)
-  when "<"
-    bt(i - 1, prev, seen) if prev < m
-    bt(i - 1, goal, seen) unless goal < m
-  when ">"
-    bt(i - 1, prev, seen) if prev > m
-    bt(i - 1, goal, seen) unless goal > m
-  else
-    raise "Invalid cmp #{cmp.inspect}"
+  ranges.each_with_object([]) do |range, res|
+    last = res.last
+    if last && range.begin <= last.end + 1   # overlapping or adjacent
+      res[-1] = last.begin..[last.end, range.end].max
+    else
+      res << range
+    end
   end
 end
 
-seen = []
-bt(INSTRUCTIONS.length - 1, 2026, seen)
+ranges = [2026..2026]
 
-puts seen[0].size
+INSTRUCTIONS.reverse_each do |instruction|
+  op, n, cmp, m = instruction
+
+  prev = ranges.map do |range|
+    case op
+    when :acc_plus_n
+      Range.new(range.begin - n, range.end - n)
+    when :n_minus_acc
+      Range.new(n - range.end, n - range.begin)
+    else
+      raise "invalid op #{op.inspect}"
+    end
+  end
+
+  ranges = merge_ranges(
+    case cmp
+    when nil
+      prev
+    when "<"
+      prev.map { |r| Range.new(r.begin, [r.end, m - 1].min) } +
+        ranges.map { |r| Range.new([r.begin, m].max, r.end) }
+    when ">"
+      prev.map { |r| Range.new([r.begin, m + 1].max, r.end) } +
+        ranges.map { |r| Range.new(r.begin, [r.end, m].min) }
+    else
+      raise "Invalid cmp #{cmp.inspect}"
+    end
+  )
+end
+
+puts ranges.sum(&:size)
